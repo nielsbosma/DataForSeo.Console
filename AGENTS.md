@@ -21,7 +21,7 @@ dotnet run tools/GenerateCatalog.cs             # regenerate src/Catalog/endpoin
 
 **Every local build reinstalls the global tool**, exactly as in Fortnox.Console: the
 `InstallLocalTool` target packs under `0.0.0-local.<utc timestamp>` and runs
-`dotnet tool update -g --allow-downgrade`. It is skipped in CI (`CI=true`) and with
+`dotnet tool update -g --allow-downgrade`. It is skipped when `CI=true` and with
 `-p:SkipLocalInstall=true`.
 
 Test against a throwaway config so real credentials are never touched, and with `--dry-run`, which
@@ -146,4 +146,5 @@ account first.
 ## Releasing
 
 Like Fortnox.Console, this tool is **not published to NuGet**. It is installed only from source,
-through the local build. CI builds every push to `main` and publishes nothing.
+through the local build. There is no GitHub Actions workflow: build and test on your own machine.
+Do not add one.

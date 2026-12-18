@@ -1,0 +1,10 @@
+bin/
+obj/
+*.user
+*.suo
+.vs/
+nupkgs/
+nupkg/
+
+# Local data exports
+export/

@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- dotnet tool settings -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>dataforseo</ToolCommandName>
+
+    <!-- NuGet package metadata -->
+    <PackageId>DataForSeo.Console</PackageId>
+    <Version>0.0.0-local</Version>
+    <Authors>nielsbosma</Authors>
+    <Description>CLI tool for the DataForSEO v3 API - SERP, keywords, backlinks, on-page, labs and every other endpoint</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/nielsbosma/DataForSeo.Console</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <!-- Generated from DataForSEO's OpenAPI spec by tools/GenerateCatalog.cs; do not edit by hand. -->
+    <EmbeddedResource Include="Catalog\endpoints.json" LogicalName="endpoints.json" />
+  </ItemGroup>
+
+  <!--
+    Local builds reinstall the global `dataforseo` tool, so the command on PATH is always what was
+    just built. Each build packs under a fresh version: reinstalling an existing version number
+    can be served from the NuGet cache and silently give back the old package.
+    Skipped in CI (GitHub Actions sets CI=true), inside the pack this target starts, and with
+    -p:SkipLocalInstall=true.
+  -->
+  <PropertyGroup>
+    <LocalToolFeed>$(MSBuildThisFileDirectory)..\nupkgs\local</LocalToolFeed>
+  </PropertyGroup>
+
+  <Target Name="InstallLocalTool" AfterTargets="Build"
+          Condition="'$(CI)' != 'true' and '$(SkipLocalInstall)' != 'true' and '$(IsPacking)' != 'true'">
+    <PropertyGroup>
+      <LocalToolVersion>0.0.0-local.$([System.DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))</LocalToolVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <OldLocalPackages Include="$(LocalToolFeed)\*.nupkg" />
+    </ItemGroup>
+    <Delete Files="@(OldLocalPackages)" />
+    <Exec Command="dotnet pack &quot;$(MSBuildProjectFullPath)&quot; --no-build -c $(Configuration) -p:Version=$(LocalToolVersion) -p:SkipLocalInstall=true -p:IsPacking=true -o &quot;$(LocalToolFeed)&quot; --nologo -v q" />
+    <Exec Command="dotnet tool update --global $(PackageId) --add-source &quot;$(LocalToolFeed)&quot; --version $(LocalToolVersion) --allow-downgrade"
+          ContinueOnError="true">
+      <Output TaskParameter="ExitCode" PropertyName="LocalInstallExit" />
+    </Exec>
+    <Warning Condition="'$(LocalInstallExit)' != '0'"
+             Text="The build succeeded, but reinstalling the global dataforseo tool failed. Close any running dataforseo process and build again." />
+    <Message Condition="'$(LocalInstallExit)' == '0'" Importance="high"
+             Text="dataforseo $(LocalToolVersion) installed globally ($(Configuration))." />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="Spectre.Console.Cli" Version="0.57.2" />
+    <PackageReference Include="YamlDotNet" Version="18.1.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
+  </ItemGroup>
+</Project>
